@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Lost & Found</title>
+    <!-- Tailwind CSS (Utility Classes) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- =========================================
+         CSS SECTION
+         (Ideally moves to styles.css)
+    ========================================== -->
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Chat Bubble Styles */
+        .chat-bubble { max-width: 80%; padding: 10px 15px; border-radius: 18px; margin-bottom: 8px; font-size: 0.95rem; position: relative; }
+        .chat-sent { background-color: #4F46E5; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .chat-received { background-color: #F3F4F6; color: #1F2937; align-self: flex-start; border-bottom-left-radius: 4px; }
+        
+        /* Image Upload Preview */
+        .image-preview { width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; display: none; }
+        .image-preview.active { display: block; }
+    </style>
+    
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5', // Indigo 600
+                        secondary: '#F59E0B', // Amber 500
+                        dark: '#1E293B',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 text-gray-800 flex flex-col min-h-screen">
+
+    <!-- =========================================
+         HTML LAYOUT SECTION
+    ========================================== -->
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center cursor-pointer" onclick="router.navigate('home')">
+                    <div class="flex-shrink-0 flex items-center text-primary">
+                        <i class="fa-solid fa-magnifying-glass-location text-2xl mr-2"></i>
+                        <span class="font-bold text-xl tracking-tight">CampusFind</span>
+                    </div>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <button onclick="router.navigate('home')" class="text-gray-600 hover:text-primary transition font-medium">Home</button>
+                    <button onclick="router.navigate('browse')" class="text-gray-600 hover:text-primary transition font-medium">Browse Items</button>
+                    <button onclick="router.navigate('contact')" class="text-gray-600 hover:text-primary transition font-medium">Contact</button>
+                    <button onclick="router.navigate('report')" class="bg-primary text-white px-5 py-2 rounded-full font-medium hover:bg-indigo-700 transition shadow-sm hover:shadow-md">
+                        <i class="fa-solid fa-plus mr-1"></i> Report Item
+                    </button>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="flex items-center md:hidden">
+                    <button onclick="toggleMobileMenu()" class="text-gray-600 hover:text-primary p-2">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-100">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <button onclick="router.navigate('home'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-primary hover:bg-gray-50">Home</button>
+                <button onclick="router.navigate('browse'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-primary hover:bg-gray-50">Browse Items</button>
+                <button onclick="router.navigate('contact'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-primary hover:bg-gray-50">Contact</button>
+                <button onclick="router.navigate('report'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-primary bg-indigo-50 hover:bg-indigo-100">Report Item</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main id="app" class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Dynamic Content is injected here via JS -->
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white mt-auto">
+        <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <h3 class="text-lg font-bold flex items-center">
+                        <i class="fa-solid fa-magnifying-glass-location mr-2"></i> CampusFind
+                    </h3>
+                    <p class="text-gray-400 text-sm mt-1">Connecting students with their belongings.</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-white transition"><i class="fa-brands fa-twitter"></i></a>
+                    <a href="#" class="text-gray-400 hover:text-white transition"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" class="text-gray-400 hover:text-white transition"><i class="fa-solid fa-envelope"></i></a>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-6 pt-6 text-center text-sm text-gray-500">
+                &copy; 2023 Campus Lost & Found. Student Project.
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================
+         JAVASCRIPT SECTION
+         (Ideally moves to script.js)
+    ========================================== -->
+    <script>
+        // --- 1. DATA & STATE MANAGEMENT ---
+        const Store = {
+            // Fetch Items
+            getItems: () => {
+                const items = localStorage.getItem('campus_items');
+                if (items) return JSON.parse(items);
+                
+                const mockData = [
+                    { id: 1, type: 'lost', title: 'Blue Hydro Flask', category: 'Accessories', location: 'Library, 2nd Floor', date: '2023-10-25', description: 'Dent on the bottom, stickers on side.', contact: 'alex@uni.edu', image: null },
+                    { id: 2, type: 'found', title: 'Calculus Textbook', category: 'Books', location: 'Science Hall, Room 101', date: '2023-10-26', description: 'Found under a desk in the back row.', contact: 'security@uni.edu', image: null }
+                ];
+                localStorage.setItem('campus_items', JSON.stringify(mockData));
+                return mockData;
+            },
+            
+            // Get Single Item
+            getItem: (id) => {
+                const items = Store.getItems();
+                return items.find(i => i.id == id);
+            },
+
+            // Add Item
+            addItem: (item) => {
+                const items = Store.getItems();
+                items.unshift(item);
+                localStorage.setItem('campus_items', JSON.stringify(items));
+            },
+
+            // Get Chats for an Item
+            getChats: (itemId) => {
+                const allChats = localStorage.getItem('campus_chats');
+                const parsed = allChats ? JSON.parse(allChats) : {};
+                return parsed[itemId] || [];
+            },
+
+            // Send Message
+            addMessage: (itemId, text, sender = 'user') => {
+                const allChats = localStorage.getItem('campus_chats');
+                const parsed = allChats ? JSON.parse(allChats) : {};
+                
+                if (!parsed[itemId]) parsed[itemId] = [];
+                
+                parsed[itemId].push({
+                    text: text,
+                    sender: sender,
+                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                });
+                
+                localStorage.setItem('campus_chats', JSON.stringify(parsed));
+                return parsed[itemId];
+            }
+        };
+
+        // --- 2. HELPER FUNCTIONS ---
+        function getIconForCategory(category) {
+            const map = {
+                'Electronics': 'fa-laptop',
+                'Clothing': 'fa-shirt',
+                'Books': 'fa-book',
+                'ID/Keys': 'fa-key',
+                'Accessories': 'fa-glasses',
+                'Other': 'fa-box-open'
+            };
+            return map[category] || 'fa-question';
+        }
+
+        // Resize/Compress Image before saving (simulated limitation)
+        function processImage(file, callback) {
+            if (file.size > 2000000) { // 2MB limit
+                alert("File is too large! Please upload an image under 2MB.");
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => callback(e.target.result);
+            reader.readAsDataURL(file);
+        }
+
+        // --- 3. UI COMPONENTS (VIEWS) ---
+        const Components = {
+            home: () => `
+                <div class="fade-in">
+                    <div class="bg-indigo-900 rounded-3xl overflow-hidden shadow-xl relative mb-12">
+                        <div class="absolute inset-0 bg-gradient-to-r from-indigo-900 to-purple-800 opacity-90"></div>
+                        <div class="relative z-10 px-8 py-16 md:py-24 text-center">
+                            <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-6">Lost something on campus?</h1>
+                            <p class="text-indigo-100 text-lg md:text-xl mb-8 max-w-2xl mx-auto">Don't panic. Report lost items, browse found objects, and chat with finders instantly.</p>
+                            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                                <button onclick="router.navigate('report', {type: 'lost'})" class="bg-white text-indigo-900 hover:bg-gray-100 px-8 py-3 rounded-lg font-bold text-lg transition shadow-lg">
+                                    <i class="fa-solid fa-hand-paper mr-2"></i> I Lost Something
+                                </button>
+                                <button onclick="router.navigate('report', {type: 'found'})" class="bg-transparent border-2 border-white text-white hover:bg-white hover:text-indigo-900 px-8 py-3 rounded-lg font-bold text-lg transition">
+                                    <i class="fa-solid fa-eye mr-2"></i> I Found Something
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+
+            browse: () => `
+                <div class="fade-in">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-8">
+                        <div>
+                            <h2 class="text-3xl font-bold text-gray-900">Browse Items</h2>
+                            <p class="text-gray-500">Check the list below to see recent activity.</p>
+                        </div>
+                        <div class="mt-4 md:mt-0 bg-white p-1 rounded-lg border shadow-sm inline-flex">
+                            <button onclick="filterItems('all')" id="btn-all" class="filter-btn px-4 py-2 rounded-md text-sm font-medium bg-primary text-white">All</button>
+                            <button onclick="filterItems('lost')" id="btn-lost" class="filter-btn px-4 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Lost</button>
+                            <button onclick="filterItems('found')" id="btn-found" class="filter-btn px-4 py-2 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50">Found</button>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-8 grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-2 relative">
+                            <i class="fa-solid fa-search absolute left-3 top-3 text-gray-400"></i>
+                            <input type="text" id="searchInput" onkeyup="applyFilters()" placeholder="Search items..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none">
+                        </div>
+                        <div>
+                            <select id="categoryFilter" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none bg-white">
+                                <option value="">All Categories</option>
+                                <option value="Electronics">Electronics</option>
+                                <option value="Clothing">Clothing</option>
+                                <option value="Books">Books</option>
+                                <option value="ID/Keys">ID Cards & Keys</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                         <div>
+                            <select id="sortFilter" onchange="applyFilters()" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none bg-white">
+                                <option value="newest">Newest First</option>
+                                <option value="oldest">Oldest First</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Grid -->
+                    <div id="itemsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    <div id="noItemsMsg" class="hidden text-center py-12">
+                        <div class="text-6xl text-gray-200 mb-4"><i class="fa-solid fa-box-open"></i></div>
+                        <p class="text-xl text-gray-500">No items found.</p>
+                    </div>
+                </div>
+            `,
+
+            report: (params) => {
+                const preSelectType = params && params.type ? params.type : 'lost';
+                return `
+                <div class="fade-in max-w-2xl mx-auto">
+                    <div class="bg-white rounded-xl shadow-md overflow-hidden border border-gray-100">
+                        <div class="bg-gray-50 px-8 py-6 border-b border-gray-100">
+                            <h2 class="text-2xl font-bold text-gray-800">Report an Item</h2>
+                            <p class="text-gray-500 text-sm mt-1">Add details and a photo to help identify the item.</p>
+                        </div>
+                        
+                        <form onsubmit="handleReportSubmit(event)" class="p-8 space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Report Type</label>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="type" value="lost" class="peer sr-only" ${preSelectType === 'lost' ? 'checked' : ''}>
+                                        <div class="text-center py-3 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 peer-checked:bg-red-50 peer-checked:text-red-600 peer-checked:border-red-200 transition">
+                                            <i class="fa-solid fa-circle-exclamation mb-1"></i> Lost
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="type" value="found" class="peer sr-only" ${preSelectType === 'found' ? 'checked' : ''}>
+                                        <div class="text-center py-3 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 peer-checked:bg-green-50 peer-checked:text-green-600 peer-checked:border-green-200 transition">
+                                            <i class="fa-solid fa-check-circle mb-1"></i> Found
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Photo Upload -->
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-50 transition cursor-pointer relative" onclick="document.getElementById('fileInput').click()">
+                                <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="previewImage(this)">
+                                <div id="uploadPlaceholder">
+                                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-400 mb-2"></i>
+                                    <p class="text-sm text-gray-500 font-medium">Click to upload photo</p>
+                                    <p class="text-xs text-gray-400 mt-1">JPG, PNG (Max 2MB)</p>
+                                </div>
+                                <img id="imagePreview" class="image-preview mx-auto mt-2" alt="Preview">
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Item Name</label>
+                                    <input type="text" name="title" required placeholder="e.g. iPhone 13" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                                    <select name="category" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none bg-white">
+                                        <option value="Electronics">Electronics</option>
+                                        <option value="Clothing">Clothing</option>
+                                        <option value="Books">Books/Notes</option>
+                                        <option value="ID/Keys">ID Cards & Keys</option>
+                                        <option value="Accessories">Accessories</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                                    <input type="date" name="date" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                                    <input type="text" name="location" required placeholder="e.g. Main Cafeteria" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                                <textarea name="description" rows="3" required placeholder="Describe distinct features..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Your Name (displayed to users)</label>
+                                <input type="text" name="contact" required placeholder="Jane Doe" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                            </div>
+
+                            <button type="submit" class="w-full bg-primary text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition shadow-md">Post Item</button>
+                        </form>
+                    </div>
+                </div>
+                `;
+            },
+
+            // CHAT COMPONENT
+            chat: (params) => {
+                const item = Store.getItem(params.id);
+                if (!item) return `<div class="text-center mt-10">Item not found.</div>`;
+                
+                const icon = getIconForCategory(item.category);
+                
+                return `
+                <div class="fade-in max-w-3xl mx-auto h-[80vh] flex flex-col bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+                    <!-- Chat Header -->
+                    <div class="bg-white border-b border-gray-200 p-4 flex items-center justify-between">
+                        <div class="flex items-center">
+                            <button onclick="router.navigate('browse')" class="mr-4 text-gray-500 hover:text-gray-800"><i class="fa-solid fa-arrow-left"></i></button>
+                            <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 mr-3">
+                                <i class="fa-solid ${icon}"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-800">${item.title}</h3>
+                                <p class="text-xs text-gray-500">Chatting about this ${item.type} item</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">${item.contact}</span>
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages Area -->
+                    <div id="chatMessages" class="flex-grow bg-gray-50 p-4 overflow-y-auto flex flex-col">
+                        <div class="text-center text-xs text-gray-400 my-4">Chat started regarding ${item.title}</div>
+                        <!-- Messages injected here -->
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="p-4 bg-white border-t border-gray-200">
+                        <form onsubmit="handleSendMessage(event, ${item.id})" class="flex gap-2">
+                            <input type="text" id="messageInput" placeholder="Type a message..." required class="flex-grow px-4 py-2 border border-gray-300 rounded-full focus:ring-2 focus:ring-primary outline-none">
+                            <button type="submit" class="bg-primary text-white w-10 h-10 rounded-full hover:bg-indigo-700 transition flex items-center justify-center shadow-sm">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                `;
+            },
+            
+            contact: () => `
+                <div class="fade-in max-w-4xl mx-auto">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl font-bold text-gray-900">Contact Us</h2>
+                        <p class="text-gray-500 mt-2">Have questions or need to report an issue?</p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Campus Security</h3>
+                            <ul class="space-y-4">
+                                <li class="flex items-start"><div class="w-8 text-primary"><i class="fa-solid fa-location-dot"></i></div><span>Admin Building, Room 101</span></li>
+                                <li class="flex items-start"><div class="w-8 text-primary"><i class="fa-solid fa-phone"></i></div><span>(555) 123-4567</span></li>
+                                <li class="flex items-start"><div class="w-8 text-primary"><i class="fa-regular fa-clock"></i></div><span>24/7 Emergency Line</span></li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">Send Feedback</h3>
+                            <form onsubmit="event.preventDefault(); alert('Sent!');" class="space-y-4">
+                                <input type="text" placeholder="Name" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <textarea placeholder="Message" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg"></textarea>
+                                <button class="bg-gray-800 text-white px-6 py-2 rounded-lg hover:bg-gray-900">Send</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        // --- 4. ROUTING & NAVIGATION ---
+        const router = {
+            navigate: (viewName, params = {}) => {
+                const app = document.getElementById('app');
+                if (Components[viewName]) {
+                    app.innerHTML = Components[viewName](params);
+                    window.scrollTo(0, 0);
+                    
+                    // Post-render logic
+                    if (viewName === 'browse') renderItemsGrid();
+                    if (viewName === 'chat') renderChatMessages(params.id);
+                }
+            }
+        };
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // --- 5. DOM LOGIC & EVENTS ---
+        let currentFilter = 'all';
+        let uploadedImageBase64 = null;
+
+        // Filter Browse Page
+        function filterItems(type) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-primary', 'text-white');
+                btn.classList.add('text-gray-600', 'hover:bg-gray-50');
+            });
+            const activeBtn = document.getElementById(`btn-${type}`);
+            activeBtn.classList.remove('text-gray-600', 'hover:bg-gray-50');
+            activeBtn.classList.add('bg-primary', 'text-white');
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+            const sort = document.getElementById('sortFilter').value;
+            const allItems = Store.getItems();
+
+            let filtered = allItems.filter(item => {
+                const matchesType = currentFilter === 'all' || item.type === currentFilter;
+                const matchesSearch = item.title.toLowerCase().includes(searchText) || 
+                                      item.location.toLowerCase().includes(searchText) ||
+                                      item.description.toLowerCase().includes(searchText);
+                const matchesCategory = category === '' || item.category === category;
+                return matchesType && matchesSearch && matchesCategory;
+            });
+
+            if(sort === 'newest') filtered.sort((a,b) => new Date(b.date) - new Date(a.date));
+            else filtered.sort((a,b) => new Date(a.date) - new Date(b.date));
+
+            renderItemsGrid(filtered);
+        }
+
+        function renderItemsGrid(items = null) {
+            const grid = document.getElementById('itemsGrid');
+            const noMsg = document.getElementById('noItemsMsg');
+            const data = items || Store.getItems();
+
+            if (data.length === 0) {
+                grid.innerHTML = '';
+                noMsg.classList.remove('hidden');
+                return;
+            }
+
+            noMsg.classList.add('hidden');
+            grid.innerHTML = data.map(item => {
+                const badgeColor = item.type === 'lost' ? 'bg-red-100 text-red-700 border-red-200' : 'bg-green-100 text-green-700 border-green-200';
+                const icon = getIconForCategory(item.category);
+                
+                // Determine Image Display
+                let imageDisplay = '';
+                if (item.image) {
+                    imageDisplay = `<img src="${item.image}" class="w-full h-48 object-cover" alt="${item.title}">`;
+                } else {
+                    imageDisplay = `
+                        <div class="w-full h-48 bg-gray-100 flex items-center justify-center text-gray-300 text-4xl">
+                            <i class="fa-solid ${icon}"></i>
+                        </div>
+                    `;
+                }
+
+                return `
+                <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition border border-gray-200 overflow-hidden flex flex-col">
+                    ${imageDisplay}
+                    <div class="p-5 flex-grow">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="px-3 py-1 text-xs font-bold uppercase tracking-wide rounded-full border ${badgeColor}">${item.type}</span>
+                            <span class="text-gray-400 text-xs">${item.date}</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800 leading-tight mb-1">${item.title}</h3>
+                        <p class="text-sm text-indigo-600 font-medium mb-3">${item.category}</p>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-2">${item.description}</p>
+                        <div class="flex items-center text-gray-500 text-sm">
+                            <i class="fa-solid fa-location-dot mr-2 w-4 text-center"></i> ${item.location}
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-5 py-3 border-t border-gray-100 flex justify-between items-center">
+                        <span class="text-xs font-semibold text-gray-500">Posted by: ${item.contact}</span>
+                        <button onclick="router.navigate('chat', {id: ${item.id}})" class="text-primary text-sm font-bold hover:underline flex items-center">
+                            <i class="fa-regular fa-comment-dots mr-1"></i> Chat
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Image Upload Handling
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                processImage(input.files[0], (base64) => {
+                    uploadedImageBase64 = base64;
+                    const preview = document.getElementById('imagePreview');
+                    const placeholder = document.getElementById('uploadPlaceholder');
+                    preview.src = base64;
+                    preview.classList.add('active');
+                    placeholder.style.display = 'none';
+                });
+            }
+        }
+
+        // Report Form
+        function handleReportSubmit(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            
+            const newItem = {
+                id: Date.now(),
+                type: formData.get('type'),
+                title: formData.get('title'),
+                category: formData.get('category'),
+                date: formData.get('date'),
+                location: formData.get('location'),
+                description: formData.get('description'),
+                contact: formData.get('contact'),
+                image: uploadedImageBase64 // Save base64 image
+            };
+
+            Store.addItem(newItem);
+            alert('Item reported successfully!');
+            uploadedImageBase64 = null; // Reset
+            router.navigate('browse');
+        }
+
+        // Chat Logic
+        function renderChatMessages(itemId) {
+            const container = document.getElementById('chatMessages');
+            const messages = Store.getChats(itemId);
+            
+            container.innerHTML = messages.map(msg => `
+                <div class="chat-bubble flex flex-col ${msg.sender === 'me' ? 'chat-sent' : 'chat-received'}">
+                    <span>${msg.text}</span>
+                    <span class="text-[10px] opacity-70 mt-1 text-right">${msg.timestamp}</span>
+                </div>
+            `).join('');
+            
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function handleSendMessage(e, itemId) {
+            e.preventDefault();
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if(!text) return;
+
+            // 1. Add User Message
+            Store.addMessage(itemId, text, 'me');
+            
+            // 2. Simulate "Bot/Other Person" Reply (for demo purposes)
+            setTimeout(() => {
+                Store.addMessage(itemId, "Thanks for the message! Is this item still available?", 'other');
+                renderChatMessages(itemId); // Re-render to show reply
+            }, 1500);
+
+            input.value = '';
+            renderChatMessages(itemId);
+        }
+
+        // Initial Load
+        document.addEventListener('DOMContentLoaded', () => {
+            router.navigate('home');
+        });
+
+    </script>
+</body>
+</html>
